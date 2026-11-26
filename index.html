@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#000000">
+  <title>VYBORA — Gaming Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --black: #000000;
+      --dark: #0a0a0a;
+      --card: #111111;
+      --border: #1f1f1f;
+      --muted: #888888;
+      --text: #ffffff;
+      --gold: #f5c518;
+      --green: #4cdf57;
+      --orange: #ff6b35;
+      --red: #ff4455;
+      --heading: "Poppins", sans-serif;
+      --body: "Poppins", sans-serif;
+      --mono: "Poppins", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: #333 #000; overflow-x: clip; }
+    html::-webkit-scrollbar { width: 8px; }
+    html::-webkit-scrollbar-track { background: #000; }
+    html::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+    body {
+      background: var(--black); color: var(--text); font-family: var(--body);
+      -webkit-font-smoothing: antialiased; font-size: 15px; line-height: 1.5;
+      overflow-x: clip; width: 100%;
+    }
+    .app-shell, .client-view { width: 100%; max-width: 100%; overflow-x: clip; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    img { display: block; max-width: 100%; }
+    .mode-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .client-view, .admin-view { display: none; }
+    #client-mode:checked ~ .app-shell .client-view { display: block; }
+    #admin-mode:checked ~ .app-shell .admin-view { display: block; padding-top: 72px; }
+    #admin-mode:checked ~ .app-shell .topbar { background: rgba(0,0,0,.96); border-bottom: 1px solid #1a1a1a; }
+    #admin-mode:checked ~ .app-shell .client-nav { display: none; }
+
+    /* ─── TOPBAR ─── */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 72px; padding: 0 40px;
+      background: linear-gradient(180deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.0) 100%);
+      transition: background .3s;
+    }
+    .topbar.scrolled { background: rgba(0,0,0,.95); backdrop-filter: blur(12px); }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-logo { height: 48px; width: auto; object-fit: contain; border-radius: 6px; }
+    .brand-text { display: flex; flex-direction: column; }
+    .brand-name {
+      font-family: var(--heading); font-size: 20px; font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase; line-height: 1;
+    }
+    .brand-sub { font-size: 9px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+    .client-nav { display: flex; align-items: center; gap: 32px; }
+    .client-nav a {
+      font-family: var(--heading); font-size: 13px; font-weight: 500;
+      letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.7);
+      transition: color .2s;
+    }
+    .client-nav a:hover { color: #fff; }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .mode-switch, .theme-switch {
+      display: flex; gap: 2px; padding: 3px; border: 1px solid #333; border-radius: 6px;
+      background: rgba(0,0,0,.6);
+    }
+    .mode-switch label, .theme-switch label {
+      cursor: pointer; padding: 6px 12px; font-size: 10px; font-weight: 700; border-radius: 4px;
+      letter-spacing: .06em; color: #999; transition: all .2s;
+    }
+    #dark-theme:checked ~ .app-shell .theme-switch label[for="dark-theme"] {
+      color: #000; background: var(--gold);
+    }
+    #light-theme:checked ~ .app-shell .theme-switch label[for="light-theme"] {
+      color: #111318; background: #ffffff;
+    }
+    #client-mode:checked ~ .app-shell .mode-switch label[for="client-mode"],
+    #admin-mode:checked ~ .app-shell .mode-switch label[for="admin-mode"] {
+      color: #000; background: var(--gold);
+    }
+    #admin-mode:checked ~ .app-shell .mode-switch label[for="admin-mode"] {
+      background: var(--orange);
+    }
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px; background: var(--gold); color: #000; border-radius: 6px;
+      font-family: var(--heading); font-size: 13px; font-weight: 600;
+      letter-spacing: .08em; text-transform: uppercase;
+      transition: transform .15s, filter .15s;
+    }
+    .cta-btn:hover { transform: scale(1.03); filter: brightness(1.1); }
+    .cta-btn-outline {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px; border: 2px solid #fff; color: #fff; border-radius: 6px;
+      font-family: var(--heading); font-size: 13px; font-weight: 600;
+      letter-spacing: .08em; text-transform: uppercase;
+      transition: all .2s;
+    }
+    .cta-btn-outline:hover { background: #fff; color: #000; }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative; width: 100%; height: 100vh; min-height: 600px;
+      overflow: hidden; display: flex; align-items: flex-end;
+    }
+    .hero-slide {
+      position: absolute; inset: 0; opacity: 0; z-index: 0;
+      transition: opacity 1.2s ease-in-out;
+    }
+    .hero-slide.is-active { opacity: 1; z-index: 1; }
+    .hero-slide img {
+      width: 100%; height: 100%; object-fit: cover;
+      transform: scale(1.0); transition: transform 6s ease-out;
+    }
+    .hero-slide.is-active img { transform: scale(1.06); }
+    .hero-gradient {
+      position: absolute; inset: 0; z-index: 2;
+      background:
+        linear-gradient(0deg, rgba(0,0,0,1) 0%, rgba(0,0,0,.55) 35%, rgba(0,0,0,.0) 60%, rgba(0,0,0,.3) 100%);
+    }
+    .hero-content {
+      position: relative; z-index: 3; width: 100%; padding: 0 40px 60px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 40px;
+    }
+    .hero-text { max-width: 650px; }
+    .hero-label {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 16px;
+    }
+    .hero-label::before {
+      content: ""; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--gold); box-shadow: 0 0 12px var(--gold);
+    }
+    .hero h1 {
+      font-family: var(--heading); font-size: clamp(42px, 6.2vw, 76px);
+      font-weight: 800; line-height: 1.0; text-transform: uppercase;
+      letter-spacing: -.03em; color: #ffffff;
+    }
+    .hero h1 span { color: var(--gold); }
+    .hero-desc {
+      margin-top: 18px; max-width: 480px;
+      font-size: 15px; line-height: 1.6; color: rgba(255,255,255,.7);
+    }
+    .hero-btns { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .hero-nav {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 20px;
+    }
+    .hero-counter {
+      font-family: var(--mono); font-size: 12px; letter-spacing: .1em; color: rgba(255,255,255,.5);
+    }
+    .hero-dots { display: flex; gap: 8px; }
+    .hero-dot {
+      width: 40px; height: 3px; border-radius: 999px; background: rgba(255,255,255,.25); cursor: pointer;
+      transition: background .3s, width .3s;
+    }
+    .hero-dot.is-active { background: var(--gold); width: 56px; }
+    .hero-arrows { display: flex; gap: 6px; }
+    .hero-arrow {
+      width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px;
+      border: 1px solid rgba(255,255,255,.3); font-size: 18px;
+      transition: all .2s;
+    }
+    .hero-arrow:hover { border-color: #fff; background: rgba(255,255,255,.1); }
+
+    /* ─── CONTENT WRAPPER ─── */
+    .content-wrap { max-width: 1400px; margin: 0 auto; padding: 0 40px; }
+
+    /* ─── SECTION HEADER (Rockstar style) ─── */
+    .section-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 48px 0 24px; border-bottom: 1px solid #222;
+    }
+    .section-bar h2 {
+      font-family: var(--heading); font-size: 28px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .04em;
+    }
+    .section-bar .see-all {
+      font-family: var(--heading); font-size: 13px; font-weight: 500;
+      letter-spacing: .1em; text-transform: uppercase; color: var(--gold);
+      transition: opacity .2s;
+    }
+    .section-bar .see-all:hover { opacity: .7; }
+
+    /* ─── GAME CARDS GRID (Rockstar editorial style) ─── */
+    .game-grid { display: grid; gap: 8px; padding: 4px 0; }
+    .game-grid > *, .booking-layout > *, .booking-main > *, .booking-lower > * { min-width: 0; }
+    .game-grid.two-col { grid-template-columns: 1fr 1fr; }
+    .game-grid.three-col { grid-template-columns: 1fr 1fr 1fr; }
+    .game-grid.featured { grid-template-columns: 1.6fr 1fr; align-items: stretch; }
+    .game-grid.featured .game-card:nth-child(2) { aspect-ratio: auto; height: 100%; }
+    .game-card {
+      position: relative; overflow: hidden; cursor: pointer; border-radius: 8px;
+      aspect-ratio: 16 / 9; background: var(--card);
+    }
+    .game-card.tall { aspect-ratio: 4 / 5; }
+    .game-card img {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform .6s cubic-bezier(.25,.46,.45,.94);
+    }
+    .game-card:hover img { transform: scale(1.05); }
+    .game-card-overlay {
+      position: absolute; inset: 0; z-index: 2;
+      background: linear-gradient(0deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.0) 55%);
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 24px;
+    }
+    .game-card-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 10px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 8px;
+    }
+    .game-card-tag.new { color: var(--green); }
+    .game-card-tag.hot { color: var(--orange); }
+    .game-card-title {
+      font-family: var(--heading); font-size: 22px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .02em; line-height: 1.1;
+    }
+    .game-card-desc {
+      margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.6); line-height: 1.4;
+    }
+    .game-card-cta {
+      margin-top: 14px; display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--heading); font-size: 12px; font-weight: 600;
+      letter-spacing: .1em; text-transform: uppercase; color: var(--gold);
+      opacity: 0; transform: translateY(8px);
+      transition: opacity .3s, transform .3s;
+    }
+    .game-card:hover .game-card-cta { opacity: 1; transform: translateY(0); }
+
+    /* ─── TICKER BAR ─── */
+    .ticker-bar {
+      overflow: hidden; padding: 14px 0; border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a; background: #050505;
+    }
+    .ticker-track {
+      display: flex; width: max-content; gap: 48px;
+      animation: tickerScroll 30s linear infinite;
+    }
+    .ticker-track:hover { animation-play-state: paused; }
+    .ticker-item {
+      display: flex; align-items: center; gap: 10px;
+      white-space: nowrap; font-family: var(--heading); font-size: 13px;
+      font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+      color: rgba(255,255,255,.5);
+    }
+    .ticker-item strong { color: var(--gold); font-weight: 600; }
+    .ticker-item .dot { width: 4px; height: 4px; border-radius: 50%; background: #444; }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ─── BOOKING SECTION (kept functional, restyled) ─── */
+    .book-section { padding: 56px 0 72px; }
+    .book-section .section-bar { margin-bottom: 28px; }
+    .booking-layout { display: grid; grid-template-columns: 1fr 360px; gap: 20px; align-items: start; }
+    .booking-main {
+      padding: 28px; border: 1px solid #1f1f1f; border-radius: 8px; background: #0d0d0d;
+    }
+    .booking-step {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+      font-family: var(--heading); font-size: 15px; font-weight: 600;
+      letter-spacing: .06em; text-transform: uppercase;
+    }
+    .step-num {
+      display: grid; width: 28px; height: 28px; place-items: center; border-radius: 6px;
+      background: var(--gold); color: #000;
+      font-family: var(--mono); font-size: 11px; font-weight: 700;
+    }
+    .system-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .system-option {
+      padding: 16px; border: 1px solid #222; border-radius: 6px; background: #111;
+      cursor: pointer; transition: border-color .2s;
+    }
+    .system-option:hover { border-color: #444; }
+    .system-option.active { border-color: var(--gold); }
+    .system-option-top { display: flex; align-items: center; justify-content: space-between; }
+    .system-option strong { font-family: var(--heading); font-size: 15px; font-weight: 600; text-transform: uppercase; }
+    .available { color: var(--green); font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+    .price { margin-top: 8px; color: var(--gold); font-size: 14px; font-weight: 700; }
+    .machine-label {
+      margin: 20px 0 10px; font-size: 10px; font-weight: 600;
+      letter-spacing: .15em; text-transform: uppercase; color: #666;
+    }
+    .machine-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+    .machine {
+      padding: 10px; border: 1px solid #222; border-radius: 6px; background: #0d0d0d;
+      text-align: center; font-family: var(--mono); font-size: 11px; color: #aaa;
+      transition: all .2s;
+    }
+    .machine.selected { border-color: var(--green); color: var(--green); background: rgba(76,223,87,.06); }
+    .machine.booked { border-color: #665500; color: var(--gold); background: rgba(245,197,24,.05); }
+    .machine.maintenance { border-color: #552233; color: var(--red); background: rgba(255,68,85,.05); }
+    .inline-note { margin-top: 10px; color: #555; font-size: 11px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+    .field-label {
+      display: block; margin-bottom: 6px; font-size: 10px; font-weight: 600;
+      letter-spacing: .12em; text-transform: uppercase; color: #555;
+    }
+    .input-like {
+      width: 100%; padding: 12px 14px; border: 1px solid #222; border-radius: 6px; background: #0a0a0a;
+      color: #eee; font-size: 14px; font-family: var(--body);
+      transition: border-color .2s;
+    }
+    .input-like:focus { outline: none; border-color: var(--gold); }
+    .booking-lower {
+      display: grid; grid-template-columns: 1.1fr .9fr; gap: 20px;
+      margin-top: 24px; padding-top: 24px; border-top: 1px solid #1a1a1a;
+    }
+    .slot-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+    .slot {
+      padding: 10px; border: 1px solid #222; border-radius: 6px; background: #0d0d0d;
+      text-align: center; font-family: var(--mono); font-size: 11px; color: #aaa;
+      cursor: pointer; transition: all .2s;
+    }
+    .slot:hover { border-color: #555; }
+    .slot.current { border-color: var(--gold); color: var(--gold); background: rgba(245,197,24,.08); }
+    .slot.taken { color: #333; text-decoration: line-through; pointer-events: none; }
+    .duration-row { display: flex; gap: 6px; margin-top: 14px; }
+    .duration {
+      flex: 1; padding: 10px; border: 1px solid #222; border-radius: 6px; background: #0d0d0d;
+      text-align: center; font-family: var(--mono); font-size: 11px; color: #aaa;
+      cursor: pointer; transition: all .2s;
+    }
+    .duration.active { border-color: var(--gold); color: #000; background: var(--gold); font-weight: 600; }
+    .summary-card {
+      position: sticky; top: 90px; padding: 28px; border: 1px solid #1f1f1f; border-radius: 8px;
+      background: #0d0d0d;
+    }
+    .summary-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .summary-top strong { font-family: var(--heading); font-size: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .summary-top span { color: var(--green); font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+    .summary-line {
+      display: flex; justify-content: space-between; padding: 10px 0;
+      border-bottom: 1px solid #1a1a1a; font-size: 13px; color: #888;
+    }
+    .summary-line strong { color: #ddd; }
+    .summary-total {
+      display: flex; justify-content: space-between; align-items: center; padding: 20px 0 16px;
+    }
+    .summary-total span { color: #888; font-size: 13px; }
+    .summary-total strong {
+      color: var(--gold); font-family: var(--heading); font-size: 32px; font-weight: 700;
+    }
+    .summary-card .cta-btn { width: 100%; justify-content: center; padding: 14px; }
+    .secure-note {
+      margin-top: 12px; text-align: center; font-size: 10px;
+      letter-spacing: .1em; text-transform: uppercase; color: #444;
+    }
+
+    /* ─── OFFERS ─── */
+    .offers-section { padding: 0 0 72px; }
+
+    /* ─── FOOTER ─── */
+    .footer {
+      padding: 32px 40px; border-top: 1px solid #1a1a1a;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: #444; letter-spacing: .06em;
+    }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a { color: #666; transition: color .2s; text-transform: uppercase; font-weight: 600; letter-spacing: .1em; }
+    .footer-links a:hover { color: #fff; }
+
+    /* ─── ADMIN (kept from original) ─── */
+    .admin-view { min-height: calc(100vh - 72px); }
+    .admin-layout { display: grid; min-height: calc(100vh - 72px); grid-template-columns: 230px minmax(0,1fr); }
+    .sidebar { padding: 24px 14px; border-right: 1px solid #1a1a1a; background: #060606; }
+    .sidebar-label { padding: 6px 11px 13px; color: #555; font-size: 10px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
+    .side-link {
+      display: flex; align-items: center; gap: 11px; margin: 2px 0; padding: 11px 12px; border-radius: 6px;
+      color: #777; font-size: 12px; font-weight: 600; transition: all .2s;
+    }
+    .side-link:hover { color: #ccc; }
+    .side-link .side-icon { width: 17px; text-align: center; font-size: 13px; color: #555; }
+    .side-link.active { background: #1a1500; color: var(--gold); }
+    .side-link.active .side-icon { color: var(--gold); }
+    .sidebar-bottom { margin: 38px 6px 0; padding: 14px; border: 1px solid #1a1a1a; border-radius: 8px; background: #0a0a0a; }
+    .sidebar-bottom strong { display: block; font-size: 11px; }
+    .sidebar-bottom p { margin: 6px 0 0; color: #555; font-size: 10px; line-height: 1.5; }
+    .admin-main { min-width: 0; padding: 29px clamp(18px,3vw,42px); }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 24px; }
+    .admin-header h1 { font-family: var(--heading); font-size: 28px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+    .admin-header p { margin: 5px 0 0; color: #666; font-size: 12px; }
+    .section-kicker { color: var(--gold); font-size: 10px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
+    .admin-profile { display: flex; align-items: center; gap: 10px; color: #aaa; font-size: 12px; }
+    .avatar { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: #1a1500; color: var(--gold); font-weight: 800; }
+    .admin-controls { display: flex; gap: 8px; }
+    .quiet-btn { padding: 9px 14px; border: 1px solid #222; border-radius: 6px; background: #111; color: #aaa; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
+    .kpi-card { position: relative; overflow: hidden; padding: 18px; border: 1px solid #1a1a1a; border-radius: 8px; background: #0d0d0d; }
+    .kpi-card:before { position: absolute; left: 0; top: 0; right: 0; height: 2px; content: ""; background: var(--gold); }
+    .kpi-card:nth-child(2):before { background: var(--green); }
+    .kpi-card:nth-child(3):before { background: #fff; }
+    .kpi-card:nth-child(4):before { background: var(--orange); }
+    .kpi-card:nth-child(5):before { background: var(--red); }
+    .kpi-label { color: #666; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+    .kpi-value { margin-top: 10px; font-family: var(--heading); font-size: 28px; font-weight: 700; }
+    .kpi-foot { margin-top: 6px; color: #555; font-size: 10px; }
+    .up { color: var(--green); }
+    .dashboard-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; margin-top: 12px; }
+    .surface-card { min-width: 0; padding: 20px; border: 1px solid #1a1a1a; border-radius: 8px; background: #0d0d0d; }
+    .card-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .card-heading h2 { font-family: var(--heading); font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .card-heading span { color: #555; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+    .chart-legend { display: flex; align-items: center; gap: 6px; color: #555; font-size: 10px; }
+    .chart-legend:before { width: 7px; height: 7px; content: ""; background: var(--gold); }
+    .chart { display: flex; height: 150px; align-items: end; justify-content: space-around; gap: 9px; padding: 10px 5px 0; border-bottom: 1px solid #1a1a1a; }
+    .bar-wrap { display: flex; height: 100%; flex: 1; flex-direction: column; justify-content: end; align-items: center; gap: 8px; }
+    .bar { width: min(28px,70%); min-height: 13px; border-radius: 2px 2px 0 0; background: #2a2200; }
+    .bar.today { background: var(--gold); }
+    .bar-day { color: #555; font-size: 10px; font-family: var(--mono); }
+    .chart-summary { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; }
+    .chart-summary strong { font-family: var(--heading); font-size: 20px; font-weight: 700; }
+    .chart-summary span { color: var(--green); font-size: 10px; font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 10px 8px; border-bottom: 1px solid #1a1a1a; color: #555; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+    td { padding: 12px 8px; border-bottom: 1px solid #111; color: #ccc; font-size: 12px; }
+    tr:last-child td { border-bottom: 0; }
+    .booking-id { color: var(--gold); font-family: var(--mono); }
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid rgba(76,223,87,.3); border-radius: 6px; color: var(--green); background: rgba(76,223,87,.06); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+    .status:before { width: 5px; height: 5px; content: ""; border-radius: 50%; background: currentColor; }
+    .status.warning { border-color: rgba(245,197,24,.3); color: var(--gold); background: rgba(245,197,24,.06); }
+    .status.progress { border-color: rgba(255,107,53,.3); color: var(--orange); background: rgba(255,107,53,.06); }
+    .monitor-card { margin-top: 12px; }
+    .live-badge { display: inline-flex; align-items: center; gap: 7px; color: var(--green) !important; font-weight: 600; }
+    .live-badge:before { width: 6px; height: 6px; content: ""; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .machine-monitor-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+    .monitor-tile { padding: 14px; border: 1px solid rgba(76,223,87,.3); border-radius: 8px; background: #0a0d0a; }
+    .monitor-tile.warn { border-color: rgba(245,197,24,.3); background: #0d0c08; }
+    .monitor-tile.offline { border-color: rgba(255,68,85,.3); background: #0d0808; }
+    .monitor-tile.maint { border-color: #333; background: #0d0d0d; }
+    .monitor-title { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+    .monitor-title i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .warn .monitor-title i { background: var(--gold); }
+    .offline .monitor-title i { background: var(--red); }
+    .maint .monitor-title i { background: #666; }
+    .monitor-watts { margin-top: 12px; font-family: var(--heading); font-size: 22px; font-weight: 700; color: var(--green); }
+    .warn .monitor-watts { color: var(--gold); }
+    .offline .monitor-watts { color: var(--red); }
+    .maint .monitor-watts { color: #666; }
+    .monitor-status { margin-top: 4px; color: #555; font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+    .admin-bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .alert-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #151515; }
+    .alert-row:last-child { border: 0; }
+    .alert-dot { flex: 0 0 7px; width: 7px; height: 7px; margin-top: 5px; border-radius: 50%; background: var(--orange); }
+    .alert-dot.red { background: var(--red); }
+    .alert-row strong { display: block; font-size: 11px; }
+    .alert-row small { display: block; margin-top: 3px; color: #555; font-size: 10px; }
+    .util-row { display: grid; grid-template-columns: 50px 1fr 35px; align-items: center; gap: 10px; margin: 12px 0; color: #aaa; font-size: 11px; font-family: var(--mono); }
+    .util-track { height: 4px; overflow: hidden; border-radius: 999px; background: #1a1a1a; }
+    .util-fill { height: 100%; background: var(--gold); }
+    .util-row:nth-child(3) .util-fill { background: var(--orange); }
+    .util-row:nth-child(4) .util-fill { background: var(--green); }
+    .muted-small { color: #555; text-align: right; font-size: 10px; font-family: var(--mono); }
+
+    /* ─── WHITE THEME ─── */
+    #light-theme:checked ~ .app-shell {
+      color-scheme: light;
+      background: #f5f5f7;
+      color: #111318;
+      --gold: #c98d00;
+      --green: #1e8e3e;
+      --muted: #5a5f6b;
+    }
+    #light-theme:checked ~ .app-shell .topbar.scrolled,
+    #admin-mode:checked ~ #light-theme:checked ~ .app-shell .topbar,
+    #light-theme:checked ~ #admin-mode:checked ~ .app-shell .topbar {
+      background: rgba(255,255,255,.96);
+      border-bottom: 1px solid #e2e4e9;
+      color: #111318;
+    }
+    #light-theme:checked ~ .app-shell .topbar.scrolled .client-nav a,
+    #light-theme:checked ~ .app-shell .topbar.scrolled .brand-name { color: #111318; }
+    #light-theme:checked ~ #admin-mode:checked ~ .app-shell .topbar .brand-name { color: #111318; }
+    #light-theme:checked ~ .app-shell .topbar.scrolled .mode-switch,
+    #light-theme:checked ~ .app-shell .topbar.scrolled .theme-switch,
+    #light-theme:checked ~ #admin-mode:checked ~ .app-shell .mode-switch,
+    #light-theme:checked ~ #admin-mode:checked ~ .app-shell .theme-switch {
+      background: #eef0f4; border-color: #d6dae2;
+    }
+    #light-theme:checked ~ .app-shell .topbar.scrolled .mode-switch label,
+    #light-theme:checked ~ .app-shell .topbar.scrolled .theme-switch label { color: #5a5f6b; }
+    #light-theme:checked ~ .app-shell .hero { color: #ffffff; }
+    #light-theme:checked ~ .app-shell .hero .hero-label { color: #f5c518; }
+    #light-theme:checked ~ .app-shell .hero h1 span { color: #f5c518; }
+    #light-theme:checked ~ .app-shell .hero .cta-btn { background: #f5c518; color: #000000; }
+    #light-theme:checked ~ .app-shell .ticker-bar {
+      background: #ffffff; border-color: #e2e4e9;
+    }
+    #light-theme:checked ~ .app-shell .ticker-item { color: #5a5f6b; }
+    #light-theme:checked ~ .app-shell .ticker-item strong { color: #c98d00; }
+    #light-theme:checked ~ .app-shell .ticker-item .dot { background: #cbd0da; }
+    #light-theme:checked ~ .app-shell .section-bar { border-color: #e2e4e9; }
+    #light-theme:checked ~ .app-shell .section-bar h2 { color: #111318; }
+    #light-theme:checked ~ .app-shell .game-card { background: #e9ecf1; color: #ffffff; }
+    #light-theme:checked ~ .app-shell .booking-main,
+    #light-theme:checked ~ .app-shell .summary-card,
+    #light-theme:checked ~ .app-shell .surface-card,
+    #light-theme:checked ~ .app-shell .kpi-card {
+      background: #ffffff; border-color: #e2e4e9;
+    }
+    #light-theme:checked ~ .app-shell .system-option,
+    #light-theme:checked ~ .app-shell .machine,
+    #light-theme:checked ~ .app-shell .slot,
+    #light-theme:checked ~ .app-shell .duration,
+    #light-theme:checked ~ .app-shell .input-like,
+    #light-theme:checked ~ .app-shell .quiet-btn {
+      background: #f7f8fa; border-color: #dcdfe6; color: #111318;
+    }
+    #light-theme:checked ~ .app-shell .system-option.active {
+      border-color: #c98d00; background: #fffbeb;
+    }
+    #light-theme:checked ~ .app-shell .machine.selected {
+      border-color: #1e8e3e; color: #1e8e3e; background: #eefaf1;
+    }
+    #light-theme:checked ~ .app-shell .machine.booked {
+      border-color: #d4a100; color: #9a7000; background: #fff9e6;
+    }
+    #light-theme:checked ~ .app-shell .machine.maintenance {
+      border-color: #e05260; color: #b92b3a; background: #fff0f2;
+    }
+    #light-theme:checked ~ .app-shell .slot.current {
+      border-color: #c98d00; color: #8c6200; background: #fff8e1;
+    }
+    #light-theme:checked ~ .app-shell .slot.taken { color: #b0b5c0; }
+    #light-theme:checked ~ .app-shell .duration.active {
+      background: #f5c518; color: #000000; border-color: #f5c518;
+    }
+    #light-theme:checked ~ .app-shell .booking-lower,
+    #light-theme:checked ~ .app-shell .summary-line { border-color: #eceef2; }
+    #light-theme:checked ~ .app-shell .summary-line { color: #5a5f6b; }
+    #light-theme:checked ~ .app-shell .summary-line strong { color: #111318; }
+    #light-theme:checked ~ .app-shell .footer {
+      border-color: #e2e4e9; color: #6b707c; background: #ffffff;
+    }
+    #light-theme:checked ~ .app-shell .footer-links a:hover { color: #111318; }
+    #light-theme:checked ~ .app-shell .sidebar {
+      background: #ffffff; border-color: #e2e4e9;
+    }
+    #light-theme:checked ~ .app-shell .side-link { color: #5a5f6b; }
+    #light-theme:checked ~ .app-shell .side-link.active { background: #fff7db; color: #8c6200; }
+    #light-theme:checked ~ .app-shell .sidebar-bottom { background: #f7f8fa; border-color: #e2e4e9; }
+    #light-theme:checked ~ .app-shell th { border-color: #e2e4e9; color: #6b707c; }
+    #light-theme:checked ~ .app-shell td { border-color: #f0f1f5; color: #22252d; }
+    #light-theme:checked ~ .app-shell .chart { border-color: #e2e4e9; }
+    #light-theme:checked ~ .app-shell .monitor-tile { background: #f3fbf5; border-color: #a9dfb8; }
+    #light-theme:checked ~ .app-shell .monitor-tile.warn { background: #fff9e6; border-color: #f0cf65; }
+    #light-theme:checked ~ .app-shell .monitor-tile.offline { background: #fff1f2; border-color: #f4a4ad; }
+    #light-theme:checked ~ .app-shell .monitor-tile.maint { background: #f4f5f7; border-color: #d6dae2; }
+    #light-theme:checked ~ .app-shell .alert-row { border-color: #eceef2; }
+    #light-theme:checked ~ .app-shell .util-track { background: #e8eaef; }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 1024px) {
+      .topbar { padding: 0 24px; }
+      .content-wrap { padding: 0 24px; }
+      .hero-content { padding: 0 24px 48px; }
+      .game-grid.three-col { grid-template-columns: 1fr 1fr; }
+      .game-grid.featured { grid-template-columns: 1fr; }
+      .game-grid.featured .game-card:nth-child(2) { aspect-ratio: 16 / 9; height: auto; }
+      .kpi-grid { grid-template-columns: repeat(3,1fr); }
+      .machine-monitor-grid { grid-template-columns: repeat(2,1fr); }
+      .admin-layout { grid-template-columns: 200px minmax(0,1fr); }
+    }
+    @media (max-width: 768px) {
+      .topbar { height: 60px; padding: 0 14px; gap: 8px; }
+      #admin-mode:checked ~ .app-shell .admin-view { padding-top: 60px; }
+      .brand { gap: 8px; flex-shrink: 0; }
+      .brand-logo { height: 34px; }
+      .brand-text { display: none; }
+      .client-nav { display: none; }
+      .nav-right { gap: 6px; flex-shrink: 0; }
+      .mode-switch label, .theme-switch label { padding: 5px 8px; font-size: 9px; }
+      .hero {
+        height: auto; min-height: 82svh; padding-top: 84px;
+      }
+      .hero-gradient {
+        background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.18) 32%, rgba(0,0,0,.82) 68%, rgba(0,0,0,1) 100%);
+      }
+      .hero h1 { font-size: clamp(32px, 9.5vw, 48px); line-height: 1.02; }
+      .hero-label { margin-bottom: 10px; font-size: 10px; }
+      .hero-desc { margin-top: 12px; font-size: 13px; line-height: 1.55; }
+      .hero-btns { margin-top: 20px; gap: 10px; }
+      .hero-content { padding: 24px 16px 28px; flex-direction: column; align-items: stretch; gap: 22px; }
+      .hero-nav {
+        width: 100%; flex-direction: row; align-items: center; justify-content: space-between;
+        gap: 12px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.14);
+      }
+      .hero-counter { order: 1; font-size: 11px; }
+      .hero-dots { order: 2; gap: 6px; }
+      .hero-dot { width: 18px; }
+      .hero-dot.is-active { width: 30px; }
+      .hero-arrows { order: 3; }
+      .hero-arrow { width: 36px; height: 36px; font-size: 15px; }
+      .content-wrap { padding: 0 16px; }
+      .game-grid.two-col, .game-grid.three-col { grid-template-columns: 1fr; }
+      .game-card { aspect-ratio: 16 / 10; }
+      .booking-layout { grid-template-columns: 1fr; }
+      .summary-card { position: static; }
+      .footer { padding: 24px 16px; flex-direction: column; gap: 12px; }
+      .admin-layout { grid-template-columns: 1fr; }
+      .sidebar { display: flex; gap: 4px; overflow-x: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid #1a1a1a; }
+      .sidebar-label, .sidebar-bottom { display: none; }
+      .side-link { flex: 0 0 auto; margin: 0; padding: 8px 12px; white-space: nowrap; font-size: 11px; }
+      .admin-main { padding: 20px 16px; }
+      .dashboard-grid, .admin-bottom-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2,1fr); }
+    }
+    @media (max-width: 480px) {
+      .topbar .cta-btn { display: none; }
+      .hero { min-height: 78svh; padding-top: 72px; }
+      .hero h1 { font-size: clamp(30px, 9.2vw, 42px); }
+      .hero-btns .cta-btn,
+      .hero-btns .cta-btn-outline { flex: 1 1 auto; justify-content: center; padding: 11px 14px; font-size: 12px; }
+      .game-card-title { font-size: 18px; }
+      .booking-main, .summary-card { padding: 18px 14px; }
+      .machine-grid { grid-template-columns: repeat(2,1fr); }
+      .slot-grid { grid-template-columns: repeat(2,1fr); }
+      .booking-lower { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <input class="mode-input" type="radio" name="view-mode" id="client-mode" checked>
+  <input class="mode-input" type="radio" name="view-mode" id="admin-mode">
+  <input class="mode-input" type="radio" name="theme-mode" id="dark-theme" checked>
+  <input class="mode-input" type="radio" name="theme-mode" id="light-theme">
+  <div class="app-shell">
+
+    <!-- TOPBAR -->
+    <header class="topbar" id="topbar">
+      <a class="brand" href="#">
+        <img class="brand-logo" src="assets/vybora-logo.jpg" alt="Vybora">
+        <div class="brand-text">
+          <span class="brand-name">Vybora</span>
+          <span class="brand-sub">Gaming Arena</span>
+        </div>
+      </a>
+      <nav class="client-nav">
+        <a href="#games">Games</a>
+        <a href="#book">Book a slot</a>
+        <a href="#offers">Offers</a>
+      </nav>
+      <div class="nav-right">
+        <div class="theme-switch" role="group" aria-label="Color theme">
+          <label for="dark-theme">DARK</label>
+          <label for="light-theme">WHITE</label>
+        </div>
+        <div class="mode-switch">
+          <label for="client-mode">CLIENT</label>
+          <label for="admin-mode">ADMIN</label>
+        </div>
+        <a class="cta-btn" href="#book">Book now</a>
+      </div>
+    </header>
+
+    <!-- ══════════════ CLIENT VIEW ══════════════ -->
+    <main class="client-view">
+
+      <!-- HERO -->
+      <section class="hero" id="hero-stage">
+        <div class="hero-slide is-active"><img src="assets/banner-gta6.jpg" alt="GTA VI"></div>
+        <div class="hero-slide"><img src="assets/banner-spiderman.jpg" alt="Spider-Man 2"></div>
+        <div class="hero-slide"><img src="assets/banner-fc.jpg" alt="EA Sports FC 26"></div>
+        <div class="hero-slide"><img src="assets/banner-cod.jpg" alt="Call of Duty"></div>
+        <div class="hero-gradient"></div>
+        <div class="hero-content">
+          <div class="hero-text">
+            <div class="hero-label" id="hero-label">Now Featuring</div>
+            <h1 id="hero-title">GTA VI<br><span>Vice City Awaits</span></h1>
+            <p class="hero-desc" id="hero-desc">Experience the next generation of open-world gaming on our 4K 120Hz PS5 and Denver rigs. Walk in, power up, play.</p>
+            <div class="hero-btns">
+              <a class="cta-btn" href="#book">Book your session →</a>
+              <a class="cta-btn-outline" href="#games">View all games</a>
+            </div>
+          </div>
+          <div class="hero-nav">
+            <span class="hero-counter" id="hero-counter">01 / 04</span>
+            <div class="hero-dots" id="hero-dots">
+              <button class="hero-dot is-active" data-i="0"></button>
+              <button class="hero-dot" data-i="1"></button>
+              <button class="hero-dot" data-i="2"></button>
+              <button class="hero-dot" data-i="3"></button>
+            </div>
+            <div class="hero-arrows">
+              <button class="hero-arrow" id="hero-prev">←</button>
+              <button class="hero-arrow" id="hero-next">→</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TICKER -->
+      <div class="ticker-bar">
+        <div class="ticker-track">
+          <span class="ticker-item"><strong>10</strong> Gaming Machines <span class="dot"></span></span>
+          <span class="ticker-item"><strong>PS5 + Denver</strong> Systems Ready <span class="dot"></span></span>
+          <span class="ticker-item"><strong>4K 120Hz</strong> Displays <span class="dot"></span></span>
+          <span class="ticker-item"><strong>₹150–₹200</strong> Per Hour <span class="dot"></span></span>
+          <span class="ticker-item"><strong>1–3 HR</strong> Flexible Sessions <span class="dot"></span></span>
+          <span class="ticker-item"><strong>Live</strong> Machine Status <span class="dot"></span></span>
+          <span class="ticker-item"><strong>10</strong> Gaming Machines <span class="dot"></span></span>
+          <span class="ticker-item"><strong>PS5 + Denver</strong> Systems Ready <span class="dot"></span></span>
+          <span class="ticker-item"><strong>4K 120Hz</strong> Displays <span class="dot"></span></span>
+          <span class="ticker-item"><strong>₹150–₹200</strong> Per Hour <span class="dot"></span></span>
+          <span class="ticker-item"><strong>1–3 HR</strong> Flexible Sessions <span class="dot"></span></span>
+          <span class="ticker-item"><strong>Live</strong> Machine Status <span class="dot"></span></span>
+        </div>
+      </div>
+
+      <!-- FEATURED GAMES -->
+      <section id="games">
+        <div class="content-wrap">
+          <div class="section-bar">
+            <h2>Now Playing at Vybora</h2>
+            <a class="see-all" href="#book">Book a slot →</a>
+          </div>
+        </div>
+        <div class="content-wrap">
+          <div class="game-grid featured" style="margin-bottom:4px">
+            <div class="game-card">
+              <img src="assets/banner-gta6.jpg" alt="GTA VI">
+              <div class="game-card-overlay">
+                <span class="game-card-tag hot">● Featured · Coming Hot</span>
+                <div class="game-card-title">Grand Theft Auto VI</div>
+                <div class="game-card-desc">Open world action in Vice City. 4K HDR on PS5 Pro & Denver rigs.</div>
+                <div class="game-card-cta">Book this game →</div>
+              </div>
+            </div>
+            <div class="game-card">
+              <img src="assets/banner-spiderman.jpg" alt="Spider-Man 2">
+              <div class="game-card-overlay">
+                <span class="game-card-tag new">● PS5 Exclusive</span>
+                <div class="game-card-title">Spider-Man 2</div>
+                <div class="game-card-desc">Swing through Manhattan in ray-traced glory. DualSense haptics enabled.</div>
+                <div class="game-card-cta">Book this game →</div>
+              </div>
+            </div>
+          </div>
+          <div class="game-grid two-col">
+            <div class="game-card">
+              <img src="assets/banner-fc.jpg" alt="EA Sports FC 26">
+              <div class="game-card-overlay">
+                <span class="game-card-tag">● Tournament Favorite</span>
+                <div class="game-card-title">EA Sports FC 26</div>
+                <div class="game-card-desc">Next-gen football. Zero-lag local multiplayer with pro controllers.</div>
+                <div class="game-card-cta">Book this game →</div>
+              </div>
+            </div>
+            <div class="game-card">
+              <img src="assets/banner-cod.jpg" alt="Call of Duty">
+              <div class="game-card-overlay">
+                <span class="game-card-tag hot">● 120 FPS · Squad Arena</span>
+                <div class="game-card-title">Call of Duty</div>
+                <div class="game-card-desc">120 FPS competitive multiplayer. Squad voice chat ready.</div>
+                <div class="game-card-cta">Book this game →</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOOK A SLOT -->
+      <section id="book" class="book-section">
+        <div class="content-wrap">
+          <div class="section-bar">
+            <h2>Book a Gaming Slot</h2>
+            <span style="font-size:11px;color:#555;letter-spacing:.1em;text-transform:uppercase">SYSTEM → TIME → CHECKOUT</span>
+          </div>
+          <div class="booking-layout">
+            <div class="booking-main">
+              <div class="booking-step"><span class="step-num">01</span> Select your gaming system</div>
+              <div id="systems" class="system-grid">
+                <div class="system-option active"><div class="system-option-top"><strong>PS5 Gaming</strong><span class="available">Available</span></div><div class="price">₹200 <span style="color:#555;font-weight:400">/ hour</span></div></div>
+                <div class="system-option"><div class="system-option-top"><strong>Denver Gaming</strong><span class="available">Available</span></div><div class="price">₹150 <span style="color:#555;font-weight:400">/ hour</span></div></div>
+              </div>
+              <div class="machine-label">Choose a machine</div>
+              <div class="machine-grid">
+                <div class="machine selected">PS5-01 · FREE</div><div class="machine booked">PS5-02 · BOOKED</div>
+                <div class="machine selected">PS5-03 · FREE</div><div class="machine maintenance">DEN-01 · SERVICE</div>
+              </div>
+              <p class="inline-note">Green · available &nbsp; Amber · booked &nbsp; Red · maintenance</p>
+              <div class="form-row">
+                <div><label class="field-label" for="booking-date">Booking date</label><input id="booking-date" class="input-like" type="date" value="2026-12-01"></div>
+                <div><label class="field-label" for="guest-name">Your name</label><input id="guest-name" class="input-like" type="text" placeholder="Enter your name"></div>
+              </div>
+              <div class="booking-lower">
+                <div>
+                  <div class="booking-step"><span class="step-num">02</span> Pick a start time</div>
+                  <div class="slot-grid">
+                    <div class="slot">10:00 AM</div><div class="slot taken">11:00 AM</div><div class="slot">12:00 PM</div>
+                    <div class="slot current">1:00 PM</div><div class="slot">2:00 PM</div><div class="slot">3:00 PM</div>
+                  </div>
+                </div>
+                <div>
+                  <div class="booking-step"><span class="step-num">03</span> Session duration</div>
+                  <div class="duration-row"><span class="duration">1 HOUR</span><span class="duration active">2 HOURS</span><span class="duration">3 HOURS</span></div>
+                  <p class="inline-note" style="margin-top:12px">Selected: 1:00–3:00 PM</p>
+                </div>
+              </div>
+            </div>
+            <aside class="summary-card">
+              <div class="summary-top"><strong>Booking Summary</strong><span>● SLOT AVAILABLE</span></div>
+              <div class="summary-line"><span>PS5-01 · 2 hours</span><strong>₹400</strong></div>
+              <div class="summary-line"><span>Monster Energy</span><strong>₹120</strong></div>
+              <div class="summary-line"><span>DIWALI10 · 10% off</span><strong style="color:var(--green)">−₹20</strong></div>
+              <div class="summary-total"><span>Total to pay</span><strong>₹500</strong></div>
+              <label class="field-label" for="mobile-number">Mobile number</label>
+              <input id="mobile-number" class="input-like" type="tel" placeholder="+91 00000 00000">
+              <button class="cta-btn" type="button" style="margin-top:16px">Continue to payment →</button>
+              <div class="secure-note">◈ Secure checkout · Payment preview</div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- OFFERS -->
+      <section id="offers" class="offers-section">
+        <div class="content-wrap">
+          <div class="section-bar">
+            <h2>Offers & Events</h2>
+            <a class="see-all" href="#book">Book now →</a>
+          </div>
+          <div class="game-grid three-col" style="margin-top:4px">
+            <div class="game-card">
+              <img src="assets/banner-gta6.jpg" alt="Festival Bonus">
+              <div class="game-card-overlay">
+                <span class="game-card-tag hot">● Limited Time · DIWALI10</span>
+                <div class="game-card-title">Festival Bonus — 10% Off</div>
+                <div class="game-card-desc">Take 10% off gaming sessions above ₹200. Use code DIWALI10.</div>
+              </div>
+            </div>
+            <div class="game-card">
+              <img src="assets/banner-fc.jpg" alt="Weekend Mode">
+              <div class="game-card-overlay">
+                <span class="game-card-tag">● Weekend Mode</span>
+                <div class="game-card-title">Bring Your Squad</div>
+                <div class="game-card-desc">Make the weekend count. Slots from ₹150/hour with 2v2 tournaments.</div>
+              </div>
+            </div>
+            <div class="game-card">
+              <img src="assets/banner-cod.jpg" alt="Snacks">
+              <div class="game-card-overlay">
+                <span class="game-card-tag new">● Fuel Your Game</span>
+                <div class="game-card-title">Snacks, Sorted.</div>
+                <div class="game-card-desc">Drinks and bites ready for your next match. Monster Energy on tap.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FOOTER -->
+      <footer class="footer">
+        <span>© 2026 Vybora Gaming Arena</span>
+        <div class="footer-links">
+          <a href="#">Terms</a>
+          <a href="#">Privacy</a>
+          <a href="#">Contact</a>
+        </div>
+        <span>Frontend Preview · Sample Data</span>
+      </footer>
+    </main>
+
+    <!-- ══════════════ ADMIN VIEW ══════════════ -->
+    <main class="admin-view">
+      <div class="admin-layout">
+        <aside class="sidebar">
+          <div class="sidebar-label">Workspace</div>
+          <a class="side-link active" href="#"><span class="side-icon">◫</span>Dashboard</a>
+          <a class="side-link" href="#"><span class="side-icon">▤</span>Bookings</a>
+          <a class="side-link" href="#"><span class="side-icon">◉</span>Machines</a>
+          <a class="side-link" href="#"><span class="side-icon">◷</span>Live sessions</a>
+          <a class="side-link" href="#"><span class="side-icon">▣</span>Food & beverage</a>
+          <a class="side-link" href="#"><span class="side-icon">◇</span>Coupons & offers</a>
+          <a class="side-link" href="#"><span class="side-icon">♙</span>Customers</a>
+          <a class="side-link" href="#"><span class="side-icon">◎</span>IoT monitoring</a>
+          <a class="side-link" href="#"><span class="side-icon">△</span>Alerts & maintenance</a>
+          <a class="side-link" href="#"><span class="side-icon">▥</span>Reports & revenue</a>
+          <a class="side-link" href="#"><span class="side-icon">⚙</span>Settings</a>
+          <div class="sidebar-bottom"><strong>IoT gateway · sample</strong><p>Simulated device data · no live connection</p></div>
+        </aside>
+        <section class="admin-main">
+          <div class="admin-header">
+            <div><span class="section-kicker">Arena overview · Thursday, Nov 26</span><h1>Dashboard</h1><p>Here's what's happening at your arena today.</p></div>
+            <div style="display:flex;align-items:center;gap:16px">
+              <div class="admin-controls"><button class="quiet-btn" type="button">↓ EXPORT</button><button class="quiet-btn" type="button">＋ NEW BOOKING</button></div>
+              <div class="admin-profile"><span class="profile-name">Arena Admin</span><span class="avatar">A</span></div>
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <article class="kpi-card"><div class="kpi-label">Today's bookings</div><div class="kpi-value">18</div><div class="kpi-foot"><span class="up">↑ 12%</span> vs yesterday</div></article>
+            <article class="kpi-card"><div class="kpi-label">Active sessions</div><div class="kpi-value" style="color:var(--green)">4</div><div class="kpi-foot">4 machines in use</div></article>
+            <article class="kpi-card"><div class="kpi-label">Available</div><div class="kpi-value">5 <span style="font-size:14px;color:#555">/ 10</span></div><div class="kpi-foot">Ready for booking</div></article>
+            <article class="kpi-card"><div class="kpi-label">Today's revenue</div><div class="kpi-value" style="color:var(--gold)">₹6,420</div><div class="kpi-foot"><span class="up">↑ 8.4%</span> this week</div></article>
+            <article class="kpi-card"><div class="kpi-label">Needs attention</div><div class="kpi-value" style="color:var(--red)">1</div><div class="kpi-foot">Machine alert open</div></article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="surface-card">
+              <div class="card-heading"><h2>Revenue overview</h2><span class="chart-legend">Last 7 Days</span></div>
+              <div class="chart">
+                <div class="bar-wrap"><div class="bar" style="height:42%"></div><span class="bar-day">M</span></div>
+                <div class="bar-wrap"><div class="bar" style="height:61%"></div><span class="bar-day">T</span></div>
+                <div class="bar-wrap"><div class="bar" style="height:51%"></div><span class="bar-day">W</span></div>
+                <div class="bar-wrap"><div class="bar" style="height:76%"></div><span class="bar-day">T</span></div>
+                <div class="bar-wrap"><div class="bar" style="height:63%"></div><span class="bar-day">F</span></div>
+                <div class="bar-wrap"><div class="bar" style="height:90%"></div><span class="bar-day">S</span></div>
+                <div class="bar-wrap"><div class="bar today" style="height:79%"></div><span class="bar-day">S</span></div>
+              </div>
+              <div class="chart-summary"><strong>₹38,250</strong><span>↑ 14.2% this week</span></div>
+            </section>
+            <section class="surface-card">
+              <div class="card-heading"><h2>Upcoming bookings</h2><a href="#" style="color:var(--gold);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase">View all →</a></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Booking ID</th><th>Customer</th><th>Machine</th><th>Time</th><th>Status</th></tr></thead>
+                  <tbody>
+                    <tr><td class="booking-id">GA-00125</td><td>Arjun K.</td><td>PS5-01</td><td>1:00 PM</td><td><span class="status">Confirmed</span></td></tr>
+                    <tr><td class="booking-id">GA-00126</td><td>Meera S.</td><td>PS5-03</td><td>1:30 PM</td><td><span class="status progress">In progress</span></td></tr>
+                    <tr><td class="booking-id">GA-00127</td><td>Rahul P.</td><td>DEN-01</td><td>2:00 PM</td><td><span class="status warning">Pending</span></td></tr>
+                    <tr><td class="booking-id">GA-00128</td><td>Diya M.</td><td>PS5-02</td><td>3:00 PM</td><td><span class="status">Confirmed</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+          <section class="surface-card monitor-card">
+            <div class="card-heading"><h2>Machine monitoring</h2><span class="live-badge">Simulated Device Data</span></div>
+            <div class="machine-monitor-grid">
+              <article class="monitor-tile"><div class="monitor-title">PS5-01<i></i></div><div class="monitor-watts">180 W</div><div class="monitor-status">● ON · 230 V</div></article>
+              <article class="monitor-tile"><div class="monitor-title">PS5-02<i></i></div><div class="monitor-watts">176 W</div><div class="monitor-status">● ON · 228 V</div></article>
+              <article class="monitor-tile maint"><div class="monitor-title">PS5-03<i></i></div><div class="monitor-watts">6 W</div><div class="monitor-status">IDLE</div></article>
+              <article class="monitor-tile offline"><div class="monitor-title">PS5-04<i></i></div><div class="monitor-watts">— W</div><div class="monitor-status">OFFLINE · 5M</div></article>
+              <article class="monitor-tile"><div class="monitor-title">DEN-01<i></i></div><div class="monitor-watts">210 W</div><div class="monitor-status">● ON · 231 V</div></article>
+              <article class="monitor-tile maint"><div class="monitor-title">DEN-02<i></i></div><div class="monitor-watts">0 W</div><div class="monitor-status">MAINTENANCE</div></article>
+              <article class="monitor-tile"><div class="monitor-title">PS5-05<i></i></div><div class="monitor-watts">182 W</div><div class="monitor-status">● ON · 229 V</div></article>
+              <article class="monitor-tile warn"><div class="monitor-title">PS5-06<i></i></div><div class="monitor-watts">310 W</div><div class="monitor-status">▲ ABNORMAL</div></article>
+            </div>
+          </section>
+          <div class="admin-bottom-grid">
+            <section class="surface-card">
+              <div class="card-heading"><h2>Machine alerts</h2><span style="color:var(--red);font-weight:600">2 NEED REVIEW</span></div>
+              <div class="alert-row"><span class="alert-dot red"></span><span><strong>PS5-04 is offline</strong><small>No heartbeat received for 5 minutes · 12:48 PM</small></span></div>
+              <div class="alert-row"><span class="alert-dot"></span><span><strong>PS5-06 drawing high power</strong><small>310 W · Above configured threshold · 12:42 PM</small></span></div>
+            </section>
+            <section class="surface-card">
+              <div class="card-heading"><h2>Machine utilization</h2><span>TODAY</span></div>
+              <div class="util-row"><span>PS5</span><div class="util-track"><div class="util-fill" style="width:76%"></div></div><span class="muted-small">76%</span></div>
+              <div class="util-row"><span>Denver</span><div class="util-track"><div class="util-fill" style="width:48%"></div></div><span class="muted-small">48%</span></div>
+              <div class="util-row"><span>Overall</span><div class="util-track"><div class="util-fill" style="width:63%"></div></div><span class="muted-small">63%</span></div>
+            </section>
+          </div>
+          <p style="margin-top:20px;text-align:center;font-size:11px;color:#333;letter-spacing:.1em;text-transform:uppercase">Demo Dashboard · Sample Bookings & Metrics · Vybora Gaming Arena</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* ── Topbar scroll effect ── */
+    const topbar = document.getElementById('topbar');
+    window.addEventListener('scroll', () => {
+      topbar.classList.toggle('scrolled', window.scrollY > 80);
+    });
+
+    /* ── Hero Slider ── */
+    (function () {
+      const stage = document.getElementById('hero-stage');
+      if (!stage) return;
+
+      const slides = Array.from(stage.querySelectorAll('.hero-slide'));
+      const dots = Array.from(document.querySelectorAll('.hero-dot'));
+      const counter = document.getElementById('hero-counter');
+      const titleEl = document.getElementById('hero-title');
+      const descEl = document.getElementById('hero-desc');
+      const labelEl = document.getElementById('hero-label');
+      const total = slides.length;
+      const intervalMs = 4500;
+      let current = 0;
+      let timer = null;
+
+      const data = [
+        { label: 'Now Featuring', title: 'GTA VI<br><span>Vice City Awaits</span>', desc: 'Experience the next generation of open-world gaming on our 4K 120Hz PS5 and Denver rigs. Walk in, power up, play.' },
+        { label: 'PS5 Exclusive', title: 'Spider-Man 2<br><span>Swing Into Action</span>', desc: 'Ray-traced Manhattan at 120Hz. DualSense haptics and instant fast travel on our PS5 stations.' },
+        { label: 'Tournament Ready', title: 'EA Sports FC 26<br><span>Own The Pitch</span>', desc: 'Next-gen football with zero-lag local multiplayer. Book a 2v2 session with pro controllers.' },
+        { label: '120 FPS Arena', title: 'Call of Duty<br><span>Squad Up</span>', desc: '120 FPS competitive multiplayer on our high-refresh Denver rigs. Voice chat headsets included.' }
+      ];
+
+      function goTo(i) {
+        current = ((i % total) + total) % total;
+        slides.forEach((s, j) => s.classList.toggle('is-active', j === current));
+        dots.forEach((d, j) => d.classList.toggle('is-active', j === current));
+        if (counter) counter.textContent = String(current + 1).padStart(2, '0') + ' / 0' + total;
+        if (titleEl) titleEl.innerHTML = data[current].title;
+        if (descEl) descEl.textContent = data[current].desc;
+        if (labelEl) labelEl.textContent = data[current].label;
+      }
+
+      function start() { stop(); timer = setInterval(() => goTo(current + 1), intervalMs); }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+      dots.forEach(d => d.addEventListener('click', () => { goTo(Number(d.dataset.i)); start(); }));
+      document.getElementById('hero-prev').addEventListener('click', () => { goTo(current - 1); start(); });
+      document.getElementById('hero-next').addEventListener('click', () => { goTo(current + 1); start(); });
+      stage.addEventListener('mouseenter', stop);
+      stage.addEventListener('mouseleave', start);
+
+      goTo(0);
+      start();
+    })();
+
+    /* ── Game Cards -> Book Section & Interactive Booking ── */
+    (function () {
+      document.querySelectorAll('.game-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const book = document.getElementById('book');
+          if (book) book.scrollIntoView({ behavior: 'smooth' });
+        });
+      });
+
+      const systems = document.querySelectorAll('.system-option');
+      const machines = document.querySelectorAll('.machine:not(.booked):not(.maintenance)');
+      const slots = document.querySelectorAll('.slot:not(.taken)');
+      const durations = document.querySelectorAll('.duration');
+      const summaryLine = document.querySelector('.summary-line');
+      const totalEl = document.querySelector('.summary-total strong');
+
+      let rate = 200;
+      let machineName = 'PS5-01';
+      let hours = 2;
+
+      function updateSummary() {
+        const sessionCost = rate * hours;
+        const snackCost = 120;
+        const discount = sessionCost > 200 ? Math.round(sessionCost * 0.05) : 0;
+        if (summaryLine) {
+          summaryLine.innerHTML = '<span>' + machineName + ' · ' + hours + (hours === 1 ? ' hour' : ' hours') + '</span><strong>₹' + sessionCost + '</strong>';
+        }
+        if (totalEl) {
+          totalEl.textContent = '₹' + (sessionCost + snackCost - discount);
+        }
+      }
+
+      systems.forEach((sys, idx) => {
+        sys.addEventListener('click', () => {
+          systems.forEach(s => s.classList.remove('active'));
+          sys.classList.add('active');
+          rate = idx === 0 ? 200 : 150;
+          updateSummary();
+        });
+      });
+
+      machines.forEach(m => {
+        m.style.cursor = 'pointer';
+        m.addEventListener('click', () => {
+          machines.forEach(x => x.classList.remove('selected'));
+          m.classList.add('selected');
+          machineName = m.textContent.split('·')[0].trim();
+          updateSummary();
+        });
+      });
+
+      slots.forEach(s => {
+        s.addEventListener('click', () => {
+          slots.forEach(x => x.classList.remove('current'));
+          s.classList.add('current');
+        });
+      });
+
+      durations.forEach((d, idx) => {
+        d.addEventListener('click', () => {
+          durations.forEach(x => x.classList.remove('active'));
+          d.classList.add('active');
+          hours = idx + 1;
+          updateSummary();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
